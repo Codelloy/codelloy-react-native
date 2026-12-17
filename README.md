@@ -23,7 +23,7 @@ import * as Codelloy from '@codelloy/react-native';
 // One time at launch, for example in index.js.
 Codelloy.init({ key: '<your pk_live_ or pk_test_ key>' });
 
-// Route the app here, and only here. link.url is the deep link, for example shop://product/42.
+// Route the app here. (Direct opens of your own scheme are the exception: see "Links that open the app".) link.url is the deep link, for example shop://product/42.
 const remove = Codelloy.onLink((link) => {
   console.log(link.url, link.isDeferred, link.matchType, link.confidence);
 });
@@ -58,11 +58,13 @@ The SDK does not change your native projects. For links on your custom link doma
 </array>
 ```
 
-React Native `Linking` gets a link that arrives while the app runs only through `RCTLinkingManager`. This is the standard setup of React Native `Linking`. See https://reactnative.dev/docs/linking. It applies to your custom URL scheme too.
+React Native `Linking` gets a link that arrives while the app runs only through `RCTLinkingManager`. This is the standard setup of React Native `Linking`. See https://reactnative.dev/docs/linking. The same calls deliver the links of your custom URL scheme to `Linking`.
 
-If your app has a `SceneDelegate`, iOS gives the links to it and not to the AppDelegate. The current React Native template has these calls already. If your `SceneDelegate` does not have them, add them:
+If your app has a `SceneDelegate`, iOS gives the links to it and not to the AppDelegate. The React Native 0.89 template has these calls already, and `RCTLinkingManager` has the scene methods only from 0.89: before that, the template has no `SceneDelegate`, so use the AppDelegate calls below. If your `SceneDelegate` does not have them, add them, and keep `connectionOptions` in your `startReactNative` call, as the template does, so that a link that launches the app reaches `Linking`:
 
 ```swift
+import React
+
 func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
   RCTLinkingManager.scene(scene, openURLContexts: URLContexts)
 }
@@ -75,6 +77,8 @@ func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
 If your app has no `SceneDelegate`, add them to the AppDelegate:
 
 ```swift
+import React
+
 func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
   RCTLinkingManager.application(app, open: url, options: options)
 }
@@ -85,9 +89,12 @@ func application(_ application: UIApplication, continue userActivity: NSUserActi
 }
 ```
 
-**Your own URL scheme.** When your app is installed, a link on the shared Codelloy host opens it through your scheme, for example `shop://product/42`. `onLink` does not get that URL, so open it with `Linking`, for example in your root component:
+**Your own URL scheme.** Register the scheme in `Info.plist` (`CFBundleURLTypes`) and on the activity in `AndroidManifest.xml`. When your app is installed, a link on the shared Codelloy host opens it through your scheme, for example `shop://product/42`. `onLink` does not get that URL, so open it with `Linking`, for example in your root component:
 
 ```tsx
+import { useEffect } from 'react';
+import { Linking } from 'react-native';
+
 useEffect(() => {
   const open = (url?: string | null) => {
     if (url?.startsWith('shop://')) router.open(url);
