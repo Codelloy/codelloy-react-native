@@ -60,7 +60,7 @@ The SDK does not change your native projects. For links on your custom link doma
 
 React Native `Linking` gets a link that arrives while the app runs only through `RCTLinkingManager`. This is the standard setup of React Native `Linking`. See https://reactnative.dev/docs/linking. The same calls deliver the links of your custom URL scheme to `Linking`.
 
-If your app has a `SceneDelegate`, iOS gives the links to it and not to the AppDelegate. The React Native 0.89 template has these calls already, and `RCTLinkingManager` has the scene methods only from 0.89: before that, the template has no `SceneDelegate`, so use the AppDelegate calls below. If your `SceneDelegate` does not have them, add them, and keep `connectionOptions` in your `startReactNative` call, as the template does, so that a link that launches the app reaches `Linking`:
+If your app has a `SceneDelegate`, iOS gives the links to it and not to the AppDelegate. The React Native 0.89 template has these calls already, and `RCTLinkingManager` has the scene methods only from 0.89: before that, the template has no `SceneDelegate`, so use the AppDelegate calls below. If you added a `SceneDelegate` to an app on an older version, iOS no longer calls the AppDelegate methods: call them from the scene methods, for example `RCTLinkingManager.application(UIApplication.shared, open: URLContexts.first!.url, options: [:])` and `RCTLinkingManager.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })`. If your `SceneDelegate` does not have them, add them, and keep `connectionOptions` in your `startReactNative` call, as the template does, so that a link that launches the app reaches `Linking`:
 
 ```swift
 import React
@@ -74,7 +74,7 @@ func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
 }
 ```
 
-If your app has no `SceneDelegate`, add them to the AppDelegate:
+If your app has no `SceneDelegate`, add them to the AppDelegate, in Swift:
 
 ```swift
 import React
@@ -89,7 +89,7 @@ func application(_ application: UIApplication, continue userActivity: NSUserActi
 }
 ```
 
-**Your own URL scheme.** Register the scheme in `Info.plist` (`CFBundleURLTypes`) and on the activity in `AndroidManifest.xml`. When your app is installed, a link on the shared Codelloy host opens it through your scheme, for example `shop://product/42`. `onLink` does not get that URL, so open it with `Linking`, for example in your root component:
+**Your own URL scheme.** Register the scheme in `Info.plist` (`CFBundleURLTypes`, see https://codelloy.com/docs/sdks/ios#custom-url-scheme) and on the activity in `AndroidManifest.xml` (see https://codelloy.com/docs/sdks/android#custom-url-scheme). When your app is installed, a link on the shared Codelloy host opens it through your scheme, for example `shop://product/42`. `onLink` does not get that URL, so open it with `Linking`, for example in your root component:
 
 ```tsx
 import { useEffect } from 'react';
