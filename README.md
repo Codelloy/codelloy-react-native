@@ -58,7 +58,21 @@ The SDK does not change your native projects. For links on your custom link doma
 </array>
 ```
 
-React Native `Linking` gets a link that arrives while the app runs only through `RCTLinkingManager` in the AppDelegate. This is the standard setup of React Native `Linking`. See https://reactnative.dev/docs/linking. In a Swift AppDelegate:
+React Native `Linking` gets a link that arrives while the app runs only through `RCTLinkingManager`. This is the standard setup of React Native `Linking`. See https://reactnative.dev/docs/linking. It applies to your custom URL scheme too.
+
+If your app has a `SceneDelegate`, iOS gives the links to it and not to the AppDelegate. The current React Native template has these calls already. If your `SceneDelegate` does not have them, add them:
+
+```swift
+func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+  RCTLinkingManager.scene(scene, openURLContexts: URLContexts)
+}
+
+func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+  RCTLinkingManager.scene(scene, continue: userActivity)
+}
+```
+
+If your app has no `SceneDelegate`, add them to the AppDelegate:
 
 ```swift
 func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
@@ -69,6 +83,19 @@ func application(_ application: UIApplication, continue userActivity: NSUserActi
                  restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
   RCTLinkingManager.application(application, continue: userActivity, restorationHandler: restorationHandler)
 }
+```
+
+**Your own URL scheme.** When your app is installed, a link on the shared Codelloy host opens it through your scheme, for example `shop://product/42`. `onLink` does not get that URL, so open it with `Linking`, for example in your root component:
+
+```tsx
+useEffect(() => {
+  const open = (url?: string | null) => {
+    if (url?.startsWith('shop://')) router.open(url);
+  };
+  Linking.getInitialURL().then(open);
+  const subscription = Linking.addEventListener('url', ({ url }) => open(url));
+  return () => subscription.remove();
+}, []);
 ```
 
 **Android, App Links.** An intent filter with `autoVerify` on the activity of React Native, in `AndroidManifest.xml`:
