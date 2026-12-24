@@ -1,4 +1,5 @@
 import { version as packageVersion } from '../../package.json';
+import type { AppStateStatus } from 'react-native';
 import type { NativeLink, Spec } from '../NativeCodelloy';
 
 const link: NativeLink = {
@@ -20,6 +21,7 @@ async function load() {
     getPendingLink: jest.fn<NativeLink | null, []>(() => null),
     handleLink: jest.fn<boolean, [string]>(() => true),
     handleInitialLink: jest.fn<boolean, [string]>(() => true),
+    linkSearchDone: jest.fn<undefined, []>(),
     installId: jest.fn<string | null, []>(() => 'install-1'),
     resetForTesting: jest.fn<boolean, []>(() => true),
     addListener: jest.fn<undefined, [string]>(),
@@ -40,12 +42,26 @@ async function load() {
     if (!call) throw new Error('init did not subscribe to Linking');
     return call[1];
   };
-  const becomeActive = () => {
+  AppState.currentState = 'active';
+  const changeState = (state: AppStateStatus) => {
     const call = jest.mocked(AppState.addEventListener).mock.calls[0];
     if (!call) throw new Error('init did not subscribe to AppState');
-    call[1]('active');
+    AppState.currentState = state;
+    call[1](state);
   };
-  return { api, native, Linking, emit, urlListener, becomeActive };
+  const becomeActive = () => {
+    changeState('active');
+  };
+  return {
+    api,
+    native,
+    AppState,
+    Linking,
+    emit,
+    urlListener,
+    changeState,
+    becomeActive,
+  };
 }
 
 const flush = () =>
@@ -293,6 +309,104 @@ describe('Linking', () => {
     await api.match();
 
     expect(Linking.getInitialURL).not.toHaveBeenCalled();
+  });
+});
+
+// The core sends the config and the ping of an app open only after this call.
+describe('linkSearchDone', () => {
+  it('comes one time after the initial URL', async () => {
+    const { api, native, Linking, becomeActive } = await load();
+    jest
+      .mocked(Linking.getInitialURL)
+      .mockResolvedValue('https://links.example.com/abc');
+    native.match.mockResolvedValue(null);
+
+    api.init({ key: 'pk_test_x' });
+    expect(native.linkSearchDone).not.toHaveBeenCalled();
+    becomeActive();
+    await api.match();
+    await flush();
+
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+    expect(native.handleInitialLink.mock.invocationCallOrder[0]).toBeLessThan(
+      native.linkSearchDone.mock.invocationCallOrder[0] ?? 0
+    );
+  });
+
+  it.each([
+    ['there is no initial URL', () => Promise.resolve(null)],
+    ['the initial URL cannot be read', () => Promise.reject(new Error('no'))],
+  ])('comes one time when %s', async (_, read) => {
+    const { api, native, Linking } = await load();
+    jest.mocked(Linking.getInitialURL).mockImplementation(read);
+
+    api.init({ key: 'pk_test_x' });
+    await flush();
+
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('comes one time for each later open, after the url event', async () => {
+    const { api, native, Linking, urlListener, changeState } = await load();
+    jest.mocked(Linking.getInitialURL).mockResolvedValue(null);
+    api.init({ key: 'pk_test_x' });
+    await flush();
+
+    changeState('background');
+    await flush();
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+    urlListener()({ url: 'https://links.example.com/def' });
+    changeState('active');
+    await flush();
+
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(2);
+    expect(native.handleLink.mock.invocationCallOrder[0]).toBeLessThan(
+      native.linkSearchDone.mock.invocationCallOrder[1] ?? 0
+    );
+  });
+
+  // iOS: a system dialog makes the app inactive and active again.
+  it('does not come again when the app was not in the background', async () => {
+    const { api, native, Linking, changeState } = await load();
+    jest.mocked(Linking.getInitialURL).mockResolvedValue(null);
+    api.init({ key: 'pk_test_x' });
+    await flush();
+
+    changeState('inactive');
+    changeState('active');
+    await flush();
+
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+  });
+
+  // For example a push that starts the process: that is not an app open.
+  it('waits until an app that starts in the background is active', async () => {
+    const { api, native, AppState, Linking, becomeActive } = await load();
+    jest.mocked(Linking.getInitialURL).mockResolvedValue(null);
+    AppState.currentState = 'background';
+
+    api.init({ key: 'pk_test_x' });
+    await flush();
+    expect(native.linkSearchDone).not.toHaveBeenCalled();
+
+    becomeActive();
+    await flush();
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('comes after the first match when autoMatch is false', async () => {
+    const { api, native, Linking, becomeActive } = await load();
+    jest.mocked(Linking.getInitialURL).mockResolvedValue(null);
+    native.match.mockResolvedValue(null);
+
+    api.init({ key: 'pk_test_x', autoMatch: false });
+    becomeActive();
+    await flush();
+    expect(native.linkSearchDone).not.toHaveBeenCalled();
+
+    await api.match();
+    await flush();
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
   });
 });
 

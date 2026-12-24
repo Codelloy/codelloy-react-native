@@ -32,6 +32,8 @@ class CodelloyModule(
 
     override fun handleInitialLink(url: String): Boolean = impl.handleInitialLink(url)
 
+    override fun linkSearchDone() = impl.linkSearchDone()
+
     override fun installId(): String? = impl.installId()
 
     override fun resetForTesting(): Boolean = impl.resetForTesting()

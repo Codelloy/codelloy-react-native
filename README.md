@@ -45,6 +45,15 @@ The SDK reads each URL of React Native `Linking` by itself. `handleLink(url)` re
 
 `installId()` gives the id of this install, or `null` on Android before `init`. `resetForTesting()` deletes the install state, so the next `match()` runs as on a fresh install. It works only with a `pk_test_` key.
 
+## Requests at each app open
+
+Each time the app comes to the foreground, the SDK first looks for the link that opened it. Then it sends only the requests that are due:
+
+- **With a Codelloy link:** one request, which gets the link. It also does the work of the usage ping and of the refresh of the settings.
+- **Without a link:** the refresh of the settings and the usage ping go out at once, when they are due.
+
+The first launch after the install also sends the match request. A process that starts in the background, for example for a push message, sends no usage ping. With `autoMatch: false`, nothing goes out before `match()`. Your app has nothing to do for this: call `init` at launch, as in [Setup](#setup).
+
 ## Links that open the app
 
 The SDK does not change your native projects. For links on your custom link domain, for example `links.example.com`, the app needs:

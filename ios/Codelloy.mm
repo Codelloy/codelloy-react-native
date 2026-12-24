@@ -101,6 +101,11 @@ RCT_EXPORT_SYNCHRONOUS_TYPED_METHOD(NSNumber *, handleInitialLink:(NSString *)ur
   return @([_impl handleInitialLink:url]);
 }
 
+RCT_EXPORT_METHOD(linkSearchDone)
+{
+  [_impl linkSearchDone];
+}
+
 RCT_EXPORT_SYNCHRONOUS_TYPED_METHOD(NSString *, installId)
 {
   return _impl.installId;
