@@ -69,9 +69,10 @@ public final class CodelloyImpl: NSObject {
         return handleLink(url)
     }
 
-    /// The function is internal in the native SDK, so only the Objective-C runtime can call it.
+    /// The function is internal in the native SDK, so only the Objective-C runtime can call it. An older SDK has none.
     @objc public func linkSearchDone() {
-        Codelloy.perform(NSSelectorFromString("linkSearchDone"))
+        let selector = NSSelectorFromString("linkSearchDone")
+        if Codelloy.responds(to: selector) { _ = Codelloy.perform(selector) }
     }
 
     @objc public var installId: String { Codelloy.installId }
