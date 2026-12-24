@@ -33,15 +33,15 @@ const remove = Codelloy.onLink((link) => {
 
 The SDK reads each URL of React Native `Linking` by itself. `handleLink(url)` returns `true` for a URL on a link domain of your organisation. For each other URL it returns `false`, and the app handles the URL itself. Do not give `handleLink` a URL of React Native `Linking`: the SDK already has it, and each call resolves the link again.
 
-| `init` option    | Default         | Effect                                                                                                      |
-| ---------------- | --------------- | ----------------------------------------------------------------------------------------------------------- |
-| `key`            |                 | Your SDK key.                                                                                               |
-| `clipboard`      | `true`          | iOS: reads the click token from the clipboard at the first launch. iOS can show a paste alert.              |
-| `signalMatching` | `true`          | iOS only: sends the screen size for a signal match. With `false`, only exact matches. No effect on Android. |
-| `autoMatch`      | `true`          | With `false`, the SDK reads and sends nothing until the app calls `match()`, for example after consent.     |
-| `minConfidence`  | `'high'`        | `'medium'` also delivers medium signal matches.                                                             |
-| `debug`          | `false`         | Writes SDK lines to the Xcode console and to Logcat.                                                        |
-| `baseUrl`        | Codelloy server | Set it only for a local backend.                                                                            |
+| `init` option    | Default         | Effect                                                                                                                                                                    |
+| ---------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`            |                 | Your SDK key.                                                                                                                                                             |
+| `clipboard`      | `true`          | iOS: lets the SDK read the clipboard one time, at the first launch. iOS can show a paste prompt. No effect on Android.                                                    |
+| `signalMatching` | `true`          | iOS: lets the first launch get an estimated link (`matchType` `signal`). With `false`, exact links only, and the SDK does not send the screen size. No effect on Android. |
+| `autoMatch`      | `true`          | With `false`, the SDK reads and sends nothing until the app calls `match()`, for example after consent.                                                                   |
+| `minConfidence`  | `'high'`        | `'medium'` also delivers `signal` links with medium confidence. On Android every link is `exact`.                                                                         |
+| `debug`          | `false`         | Writes SDK lines to the Xcode console and to Logcat.                                                                                                                      |
+| `baseUrl`        | Codelloy server | Set it only for a local backend.                                                                                                                                          |
 
 `installId()` gives the id of this install, or `null` on Android before `init`. `resetForTesting()` deletes the install state, so the next `match()` runs as on a fresh install. It works only with a `pk_test_` key.
 
@@ -162,7 +162,7 @@ scripts/compat-app.sh latest new android
 1. `npm install` in the root and in `example/`. The install in `example/` makes `example/codelloy.local.json`, which git ignores.
 2. Put your test key in `example/codelloy.local.json`. For a local backend, also set `baseUrl`, for example `http://localhost:8080/link` on the iOS simulator or `http://10.0.2.2:8080/link` on the Android emulator.
 3. iOS: `cd example && bundle install && cd ios && bundle exec pod install`, then `npm run ios` in `example/`.
-4. Android: `npm run android` in `example/`. A local build has no Play referrer. With a `pk_test_` key, the SDK reads a fake referrer: add `-Pcodelloy.testReferrer=cdl=<click token>` to the Gradle command, or put `codelloy.testReferrer` in `~/.gradle/gradle.properties`.
+4. Android: `npm run android` in `example/`. A local build has no Play referrer. With a `pk_test_` key, the SDK reads a fake referrer: add `-Pcodelloy.testReferrer=<referrer value of your test link>` to the Gradle command, or put `codelloy.testReferrer` in `~/.gradle/gradle.properties`.
 
 The app shows the install id and each link that `onLink` delivers.
 

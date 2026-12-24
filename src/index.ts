@@ -24,16 +24,16 @@ export interface CodelloyLink {
 export interface CodelloyOptions {
   /** The SDK key: `pk_live_...` or `pk_test_...`. */
   key: string;
-  /** iOS: read the click token from the clipboard at the first launch. Default `true`. */
+  /** iOS: let the SDK read the clipboard one time, at the first launch. iOS can show a paste prompt. No effect on Android. Default `true`. */
   clipboard?: boolean;
   /**
-   * Send the screen size for a signal match, on iOS only. It has no effect on Android.
-   * With `false`, iOS delivers only exact matches. Default `true`.
+   * iOS: let the first launch get an estimated link (`matchType` `signal`). With `false`, exact links only, and the
+   * SDK does not send the screen size. No effect on Android. Default `true`.
    */
   signalMatching?: boolean;
   /** Run the first-launch match at `init`. With `false`, the SDK reads and sends nothing until `match`. Default `true`. */
   autoMatch?: boolean;
-  /** `'medium'` also delivers medium signal matches. Default `'high'`. */
+  /** `'medium'` also delivers `signal` links with medium confidence. On Android every link is `exact`. Default `'high'`. */
   minConfidence?: 'high' | 'medium';
   /** Write SDK lines to the native log. Default `false`. */
   debug?: boolean;
