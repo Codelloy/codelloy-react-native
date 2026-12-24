@@ -70,6 +70,8 @@ internal class CodelloyImpl(
         }
     }
 
+    fun linkSearchDone() = LinkSearch.done()
+
     fun installId(): String? = Codelloy.installId
 
     fun resetForTesting(): Boolean = Codelloy.resetForTesting()

@@ -54,6 +54,8 @@ let readsInitialUrl = false;
 const waitingUrls: string[] = [];
 // The URLs that went to handleLink. getInitialURL gives the same URL again while the JavaScript runtime lives.
 const handledUrls = new Set<string>();
+// True when the core knows that the link search of this app open is done.
+let searchDone = false;
 
 function deliver(link: NativeLink | null) {
   if (!link || delivered.has(link.id)) return;
@@ -69,7 +71,7 @@ function handleUrl(url: string) {
 function readInitialUrl() {
   readsInitialUrl = true;
   for (const url of waitingUrls.splice(0)) handleUrl(url);
-  Linking.getInitialURL()
+  void Linking.getInitialURL()
     .then((url) => {
       if (!url || handledUrls.has(url)) return;
       handledUrls.add(url);
@@ -78,7 +80,13 @@ function readInitialUrl() {
       Native.handleInitialLink(url);
     })
     // The app did not ask for this read, so a failed read is not its error.
-    .catch(() => undefined);
+    .catch(() => undefined)
+    .then(() => {
+      // A process that starts in the background is not an app open. The next active state searches again.
+      if (searchDone || AppState.currentState !== 'active') return;
+      searchDone = true;
+      Native.linkSearchDone();
+    });
 }
 
 /**
@@ -105,6 +113,7 @@ export function init(options: CodelloyOptions): void {
   // Android 11 and lower: Back ends the activity but not the runtime. A link then starts a new activity, and React
   // Native sends no url event for it. Only getInitialURL gives that link.
   AppState.addEventListener('change', (state) => {
+    if (state === 'background') searchDone = false;
     if (state === 'active' && readsInitialUrl) readInitialUrl();
   });
   // With autoMatch false, the core refuses each link until match.

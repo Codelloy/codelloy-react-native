@@ -29,6 +29,9 @@ export interface Spec extends TurboModule {
   // The initial URL of React Native Linking. Android gives the intent of the activity to the core instead, and iOS
   // gives the launch URL one time per process.
   handleInitialLink(url: string): boolean;
+  // One time for each app open, after its link went to the core or when it has none. The core waits for this call to send
+  // the config and ping requests of the open.
+  linkSearchDone(): void;
   installId(): string | null;
   resetForTesting(): boolean;
   addListener(eventName: string): void;

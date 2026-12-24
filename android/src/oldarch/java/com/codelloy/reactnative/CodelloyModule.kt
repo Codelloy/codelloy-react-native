@@ -42,6 +42,9 @@ class CodelloyModule(
     @ReactMethod(isBlockingSynchronousMethod = true)
     fun handleInitialLink(url: String): Boolean = impl.handleInitialLink(url)
 
+    @ReactMethod
+    fun linkSearchDone() = impl.linkSearchDone()
+
     @ReactMethod(isBlockingSynchronousMethod = true)
     fun installId(): String? = impl.installId()
 
