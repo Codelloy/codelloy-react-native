@@ -2,6 +2,7 @@ import { AppState, Linking, NativeEventEmitter, Platform } from 'react-native';
 import Native, { type NativeLink } from './NativeCodelloy';
 import { version } from './version';
 
+/** `exact`: the link that the user opened. `signal`: an estimated link, which can be wrong. */
 export type MatchType = 'exact' | 'signal';
 export type Confidence = 'low' | 'medium' | 'high';
 /** The `code` of the error when `match` fails. */
@@ -28,7 +29,7 @@ export interface CodelloyOptions {
   clipboard?: boolean;
   /**
    * iOS: let the first launch get an estimated link (`matchType` `signal`). With `false`, exact links only, and the
-   * SDK does not send the screen size. No effect on Android. Default `true`.
+   * SDK sends less device data. No effect on Android. Default `true`.
    */
   signalMatching?: boolean;
   /** Run the first-launch match at `init`. With `false`, the SDK reads and sends nothing until `match`. Default `true`. */
