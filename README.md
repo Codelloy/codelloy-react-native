@@ -159,7 +159,7 @@ scripts/compat-app.sh latest new android
 
 `example/` is an app on React Native 0.83 with the new architecture and static frameworks. It installs `@codelloy/react-native` from npm, as a customer app does.
 
-1. `npm install` in `example/`. Before the first release, use [Unreleased code](#unreleased-code) for this step. The install makes `example/codelloy.local.ts` from `codelloy.local.example.ts`. Git ignores it.
+1. `npm install` in `example/`. Before the first release, use [Unreleased code](#unreleased-code) for this step. The install makes `example/codelloy.local.ts` from `codelloy.local.example.ts`. Git ignores it. The app no longer reads the old `codelloy.local.json`: move your key from it.
 2. Put your test key in `example/codelloy.local.ts`. `example/index.js` starts the SDK with it. For a local backend, use the lines for it at the end of `codelloy.local.ts`, with the `baseUrl` `http://localhost:8080/link` on the iOS simulator or `http://10.0.2.2:8080/link` on the Android emulator.
 3. For links on your link domain, set the domain in place of `links.example.com`:
    - iOS: the build setting `EXAMPLE_LINK_DOMAIN` of the target, in Xcode. The entitlement reads it. On a device, also set your team and your bundle ID in Signing & Capabilities.
