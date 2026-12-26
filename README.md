@@ -141,7 +141,7 @@ CODELLOY_NATIVE_DIR=/path/to/native-sdk-source scripts/native-dev.sh        # io
 ```
 
 - iOS: the XCFramework goes to `ios/Frameworks/CodelloySDK.xcframework`.
-- Android: `com.codelloy:codelloy-android` goes to Maven Local. The Gradle build of the app must read Maven Local for the group `com.codelloy`, as `example/android/build.gradle` does. Gradle needs JDK 17 or 21.
+- Android: `com.codelloy:codelloy-android` goes to Maven Local. The Gradle build of the app must read Maven Local for the group `com.codelloy`. `example/android/build.gradle` does it with `-Pcodelloy.mavenLocal=true`. Gradle needs JDK 17 or 21.
 
 Checks:
 
@@ -157,24 +157,43 @@ scripts/compat-app.sh latest new android
 
 ### Example app
 
-`example/` is an app on React Native 0.83 with the new architecture and static frameworks. It uses the binaries of `scripts/native-dev.sh`, or of `scripts/fetch-native.sh` and Maven Central after a release.
+`example/` is an app on React Native 0.83 with the new architecture and static frameworks. It installs `@codelloy/react-native` from npm, as a customer app does.
 
-1. `npm install` in the root and in `example/`. The install in `example/` makes `example/codelloy.local.json`, which git ignores.
+1. `npm install` in `example/`. Before the first release, use [Unreleased code](#unreleased-code) for this step. The install makes `example/codelloy.local.json`, which git ignores.
 2. Put your test key in `example/codelloy.local.json`. For a local backend, also set `baseUrl`, for example `http://localhost:8080/link` on the iOS simulator or `http://10.0.2.2:8080/link` on the Android emulator.
 3. iOS: `cd example && bundle install && cd ios && bundle exec pod install`, then `npm run ios` in `example/`.
 4. Android: `npm run android` in `example/`. A local build does not come from Google Play. To test the link of the first launch with a `pk_test_` key, add `-Pcodelloy.testReferrer=<value of your test link>` to the Gradle command, or put `codelloy.testReferrer` in `~/.gradle/gradle.properties`.
 
 The app shows the install id and each link that `onLink` delivers.
 
+#### Unreleased code
+
+To run the example on the code of this checkout, install the package file of `npm pack` in place of step 1. `example/package.json` does not change:
+
+```sh
+npm install
+CODELLOY_NATIVE_DIR=/path/to/native-sdk-source scripts/native-dev.sh    # the native binaries
+npm run prepare    # builds lib/
+npm pack --ignore-scripts    # prepare does not run here, and prepack would fetch the native binary
+cd example
+npm install --no-save ../codelloy-react-native-*.tgz && npm run postinstall
+```
+
+npm does not run `postinstall` by itself when it installs a file. It makes `codelloy.local.json`. After a code change, do the steps from `npm run prepare` again, then `pod install` for iOS.
+
+- iOS: the package file holds the XCFramework of `ios/Frameworks/`. No setting is necessary.
+- Android: add `-Pcodelloy.mavenLocal=true` to the Gradle command, for example `npm run android -- --extra-params "-Pcodelloy.mavenLocal=true"`, or put `codelloy.mavenLocal=true` in `~/.gradle/gradle.properties`.
+
 ## Release
 
 The operator makes each release after approval, in this order:
 
 1. **Native SDK.** Release the native SDK version first: the GitHub release `<version>` of `Codelloy/codelloy-ios` with `CodelloySDK-<version>.xcframework.zip`, and `com.codelloy:codelloy-android:<version>` on Maven Central.
-2. **Pin.** Set `codelloyNative.version` in `package.json` to that version, and `codelloyNative.sha256` to the SHA-256 of the zip. It is the `checksum` in `Package.swift` of `codelloy-ios`, and `shasum -a 256` of the zip gives the same value. Set the package version in `package.json` and in `src/version.ts` (a test compares them). With the pin, CI builds the example and the compatibility apps on the released binaries. Merge the change into `master`.
-3. **Dry run.** In GitHub Actions, run the workflow "Release" on `master` with `publish` off. It runs each check, the example builds and the compatibility apps, packs the package and keeps the tarball as the artifact `npm-package`. It publishes nothing.
-4. **Publish, after approval.** Run "Release" on `master` with `publish` on. The publish job waits for the approval of the environment `npm`. Then it publishes the tarball of its run to npm with provenance. With `publish` on, a run on another branch fails.
-5. Optional: tag the release commit `v<version>`.
+2. **Pin.** Set `codelloyNative.version` in `package.json` to that version, and `codelloyNative.sha256` to the SHA-256 of the zip. It is the `checksum` in `Package.swift` of `codelloy-ios`, and `shasum -a 256` of the zip gives the same value. Set the package version in `package.json`, in `src/version.ts` and as the `@codelloy/react-native` version in `example/package.json` (tests compare them). With the pin, CI builds the example and the compatibility apps on the released binaries. Merge the change into `master`.
+3. **Dry run.** In GitHub Actions, run the workflow "Release" on `master` with `publish` off. It runs each check and the compatibility apps, packs the package, keeps the tarball as the artifact `npm-package` and builds the example on that tarball. It publishes nothing.
+4. **Publish, after approval.** Run "Release" on `master` with `publish` on. The publish job waits for the approval of the environment `npm`. Then it publishes the tarball of its run to npm with provenance, and the run builds the example on the released version from npm. With `publish` on, a run on another branch fails.
+5. **Example lock file.** Run `npm install` in `example/` and commit `example/package-lock.json`, which then holds the released version.
+6. Optional: tag the release commit `v<version>`.
 
 The workflows read secrets only from GitHub secrets:
 

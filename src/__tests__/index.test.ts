@@ -1,4 +1,5 @@
 import { version as packageVersion } from '../../package.json';
+import { dependencies as exampleDependencies } from '../../example/package.json';
 import type { AppStateStatus } from 'react-native';
 import type { NativeLink, Spec } from '../NativeCodelloy';
 
@@ -130,6 +131,10 @@ describe('init', () => {
     const { version } = await import('../version');
 
     expect(version).toBe(packageVersion);
+  });
+
+  it('is the version that the example app installs', () => {
+    expect(exampleDependencies['@codelloy/react-native']).toBe(packageVersion);
   });
 });
 

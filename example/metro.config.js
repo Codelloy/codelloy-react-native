@@ -1,12 +1,11 @@
-const path = require('path');
-const { getDefaultConfig } = require('@react-native/metro-config');
-const { withMetroConfig } = require('react-native-monorepo-config');
+const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
 
-// The app uses the source of the wrapper in the folder above, with the react and react-native of this app.
-module.exports = withMetroConfig(getDefaultConfig(__dirname), {
-  root: path.resolve(__dirname, '..'),
-  dirname: __dirname,
-  // No workspaces: the root package is the only package, and the tool adds it by its name.
-  workspaces: [],
-  conditions: ['codelloy-react-native-source'],
-});
+/**
+ * Metro configuration
+ * https://reactnative.dev/docs/metro
+ *
+ * @type {import('@react-native/metro-config').MetroConfig}
+ */
+const config = {};
+
+module.exports = mergeConfig(getDefaultConfig(__dirname), config);

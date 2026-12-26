@@ -7,6 +7,12 @@ on:
     branches: [master, 'feature/**']
   # The release workflow runs each check.
   workflow_call:
+    inputs:
+      package:
+        description: >-
+          The package that the example installs: artifact (the npm-package artifact of the run) or npm (the released
+          version). Without it, the workflow packs the checkout.
+        type: string
 
 concurrency:
   # In a run of the release workflow, github.workflow is Release. The prefix keeps the called workflows apart.
@@ -20,7 +26,7 @@ jobs:
   # The native jobs use only released native SDK artifacts, at the version that package.json pins.
   release:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     outputs:
       released: ${{ steps.pin.outputs.released }}
     steps:
@@ -33,6 +39,9 @@ jobs:
           if [ "$released" = false ]; then
             echo "codelloyNative in package.json is the placeholder: no native SDK release is pinned. The native build jobs are skipped. They start when codelloyNative pins a release." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+      # npm can serve a new version some time after the publish. The timeout of the job ends the loop.
+      - if: inputs.package == 'npm'
+        run: until npm view "@codelloy/react-native@$(jq -r .version package.json)" version; do sleep 10; done
 
   ios:
     needs: release
@@ -48,8 +57,18 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             example/package-lock.json
-      - run: scripts/fetch-native.sh
-      - run: npm ci && npm ci --prefix example
+      - if: '!inputs.package'
+        run: npm ci && npm pack
+      - if: inputs.package == 'artifact'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+      - if: inputs.package != 'npm'
+        working-directory: example
+        run: npm install --no-save ../codelloy-react-native-*.tgz && npm run postinstall
+      - if: inputs.package == 'npm'
+        working-directory: example
+        run: npm install
       - working-directory: example
         run: bundle install && cd ios && bundle exec pod install
       - working-directory: example/ios
@@ -80,6 +99,17 @@ jobs:
           # The default provider is a commercial service. basic uses the GitHub Actions cache.
           cache-provider: basic
           cache-read-only: ${{ github.event_name == 'pull_request' }}
-      - run: npm ci && npm ci --prefix example
+      - if: '!inputs.package'
+        run: npm ci && npm pack
+      - if: inputs.package == 'artifact'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+      - if: inputs.package != 'npm'
+        working-directory: example
+        run: npm install --no-save ../codelloy-react-native-*.tgz && npm run postinstall
+      - if: inputs.package == 'npm'
+        working-directory: example
+        run: npm install
       - working-directory: example/android
         run: ./gradlew assembleDebug -PreactNativeArchitectures=x86_64 --console=plain
