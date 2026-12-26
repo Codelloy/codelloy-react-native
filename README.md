@@ -159,12 +159,20 @@ scripts/compat-app.sh latest new android
 
 `example/` is an app on React Native 0.83 with the new architecture and static frameworks. It installs `@codelloy/react-native` from npm, as a customer app does.
 
-1. `npm install` in `example/`. Before the first release, use [Unreleased code](#unreleased-code) for this step. The install makes `example/codelloy.local.json`, which git ignores.
-2. Put your test key in `example/codelloy.local.json`. For a local backend, also set `baseUrl`, for example `http://localhost:8080/link` on the iOS simulator or `http://10.0.2.2:8080/link` on the Android emulator.
-3. iOS: `cd example && bundle install && cd ios && bundle exec pod install`, then `npm run ios` in `example/`.
-4. Android: `npm run android` in `example/`. A local build does not come from Google Play. To test the link of the first launch with a `pk_test_` key, add `-Pcodelloy.testReferrer=<value of your test link>` to the Gradle command, or put `codelloy.testReferrer` in `~/.gradle/gradle.properties`.
+1. `npm install` in `example/`. Before the first release, use [Unreleased code](#unreleased-code) for this step. The install makes `example/codelloy.local.ts` from `codelloy.local.example.ts`. Git ignores it. The app no longer reads the old `codelloy.local.json`: move your key from it.
+2. Put your test key in `example/codelloy.local.ts`. `example/index.js` starts the SDK with it. For a local backend, use the lines for it at the end of `codelloy.local.ts`, with the `baseUrl` `http://localhost:8080/link` on the iOS simulator or `http://10.0.2.2:8080/link` on the Android emulator.
+3. For links on your link domain, set the domain in place of `links.example.com`:
+   - iOS: the build setting `EXAMPLE_LINK_DOMAIN` of the target, in Xcode. The entitlement reads it. On a device, also set your team and your bundle ID in Signing & Capabilities.
+   - Android: `codelloy.linkDomain=<your link domain>` in `~/.gradle/gradle.properties`, or `-Pcodelloy.linkDomain=<your link domain>` on the Gradle command. The App Links intent filter reads it.
+4. iOS: `cd example && bundle install && cd ios && bundle exec pod install`, then `npm run ios` in `example/`.
+5. Android: `npm run android` in `example/`. A local build does not come from Google Play. To test the link of the first launch with a `pk_test_` key, add `-Pcodelloy.testReferrer=<value of your test link>` to the Gradle command, or put `codelloy.testReferrer` in `~/.gradle/gradle.properties`.
 
-The app shows the install id and each link that `onLink` delivers.
+The app shows the install id, each link that `onLink` delivers, and the last link of its own URL scheme, `codelloyexample`. To open one:
+
+```sh
+xcrun simctl openurl booted codelloyexample://product/42                              # iOS simulator
+adb shell am start -a android.intent.action.VIEW -d codelloyexample://product/42    # Android
+```
 
 #### Unreleased code
 
@@ -179,7 +187,7 @@ cd example
 npm install --no-save ../codelloy-react-native-*.tgz && npm run postinstall
 ```
 
-npm does not run `postinstall` by itself when it installs a file. It makes `codelloy.local.json`. After a code change, do the steps from `npm run prepare` again, then `pod install` for iOS.
+npm does not run `postinstall` by itself when it installs a file. It makes `codelloy.local.ts`. After a code change, do the steps from `npm run prepare` again, then `pod install` for iOS.
 
 - iOS: the package file holds the XCFramework of `ios/Frameworks/`. No setting is necessary.
 - Android: add `-Pcodelloy.mavenLocal=true` to the Gradle command, for example `npm run android -- --extra-params "-Pcodelloy.mavenLocal=true"`, or put `codelloy.mavenLocal=true` in `~/.gradle/gradle.properties`.

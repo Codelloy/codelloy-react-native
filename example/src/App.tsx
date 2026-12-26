@@ -1,24 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Codelloy from '@codelloy/react-native';
-import localJson from '../codelloy.local.json';
-
-// codelloy.local.json is not in git. npm install makes it from codelloy.local.example.json.
-const local: { key: string; baseUrl: string | null } = localJson;
-
-if (local.key) {
-  Codelloy.init({
-    key: local.key,
-    baseUrl: local.baseUrl ?? undefined,
-    debug: true,
-  });
-}
-const installId = local.key ? Codelloy.installId() : null;
+import { CODELLOY_KEY } from '../codelloy.local';
 
 type Arrival = Codelloy.CodelloyLink & { at: string };
 
 export default function App() {
   const [links, setLinks] = useState<Arrival[]>([]);
+  const [schemeUrl, setSchemeUrl] = useState<string>();
 
   useEffect(
     () =>
@@ -31,14 +20,29 @@ export default function App() {
     []
   );
 
+  // onLink does not get the links of your own URL scheme. Linking does.
+  useEffect(() => {
+    const open = (url: string | null) => {
+      if (url?.startsWith('codelloyexample://')) setSchemeUrl(url);
+    };
+    void Linking.getInitialURL().then(open);
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      open(url);
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <Text style={styles.title}>Codelloy example</Text>
       <Text>
-        {local.key
-          ? `installId: ${installId ?? 'none'}`
-          : 'Set the key in example/codelloy.local.json.'}
+        {CODELLOY_KEY
+          ? `installId: ${Codelloy.installId() ?? 'none'}`
+          : 'Set the key in example/codelloy.local.ts.'}
       </Text>
+      {schemeUrl && <Text>Own URL scheme: {schemeUrl}</Text>}
       {links.length === 0 && <Text>No link yet.</Text>}
       {links.map((link) => (
         <View key={link.id} style={styles.link}>
