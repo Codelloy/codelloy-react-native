@@ -90,8 +90,8 @@ android {
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
-            // The fake Play referrer of a local run: -Pcodelloy.testReferrer=<referrer value of your test link>. Only a pk_test_ key
-            // reads it.
+            // Tests the link of the first launch in a local build: -Pcodelloy.testReferrer=<value of your test link>.
+            // Works only with a pk_test_ key.
             manifestPlaceholders = [codelloyTestReferrer: findProperty("codelloy.testReferrer") ?: ""]
         }
         release {

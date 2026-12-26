@@ -1,7 +1,8 @@
-import { AppState, Linking, NativeEventEmitter } from 'react-native';
+import { AppState, Linking, NativeEventEmitter, Platform } from 'react-native';
 import Native, { type NativeLink } from './NativeCodelloy';
 import { version } from './version';
 
+/** `exact`: the link that the user opened. `signal`: an estimated link, which can be wrong. */
 export type MatchType = 'exact' | 'signal';
 export type Confidence = 'low' | 'medium' | 'high';
 /** The `code` of the error when `match` fails. */
@@ -28,7 +29,7 @@ export interface CodelloyOptions {
   clipboard?: boolean;
   /**
    * iOS: let the first launch get an estimated link (`matchType` `signal`). With `false`, exact links only, and the
-   * SDK does not send the screen size. No effect on Android. Default `true`.
+   * SDK sends less device data. No effect on Android. Default `true`.
    */
   signalMatching?: boolean;
   /** Run the first-launch match at `init`. With `false`, the SDK reads and sends nothing until `match`. Default `true`. */
@@ -56,6 +57,11 @@ const waitingUrls: string[] = [];
 const handledUrls = new Set<string>();
 // True when the core knows that the link search of this app open is done.
 let searchDone = false;
+// iOS can give the link of a cold start just after the app is active. With a wrapper, the core does not wait for it, so
+// the wait is here, as long as in the core. Android gives the link before the app is active.
+const COLD_START_LINK_WAIT_MS = 1000;
+let waitsForLink = Platform.OS === 'ios';
+let linkWait: ReturnType<typeof setTimeout> | undefined;
 
 function deliver(link: NativeLink | null) {
   if (!link || delivered.has(link.id)) return;
@@ -63,9 +69,22 @@ function deliver(link: NativeLink | null) {
   for (const listener of listeners) listener(link as CodelloyLink);
 }
 
+function endLinkSearch() {
+  if (linkWait) clearTimeout(linkWait);
+  linkWait = undefined;
+  waitsForLink = false;
+  searchDone = true;
+  Native.linkSearchDone();
+}
+
+function linkAccepted() {
+  waitsForLink = false;
+  if (linkWait) endLinkSearch();
+}
+
 function handleUrl(url: string) {
   handledUrls.add(url);
-  Native.handleLink(url);
+  if (Native.handleLink(url)) linkAccepted();
 }
 
 function readInitialUrl() {
@@ -77,15 +96,16 @@ function readInitialUrl() {
       handledUrls.add(url);
       // The record dies with the JavaScript runtime. The native side stops a second resolve after a reload: Android
       // gives the core the intent of the activity, and iOS records the launch URL of the process.
-      Native.handleInitialLink(url);
+      if (Native.handleInitialLink(url)) linkAccepted();
     })
     // The app did not ask for this read, so a failed read is not its error.
     .catch(() => undefined)
     .then(() => {
       // A process that starts in the background is not an app open. The next active state searches again.
-      if (searchDone || AppState.currentState !== 'active') return;
-      searchDone = true;
-      Native.linkSearchDone();
+      if (searchDone || linkWait || AppState.currentState !== 'active') return;
+      if (waitsForLink)
+        linkWait = setTimeout(endLinkSearch, COLD_START_LINK_WAIT_MS);
+      else endLinkSearch();
     });
 }
 
@@ -113,11 +133,16 @@ export function init(options: CodelloyOptions): void {
   // Android 11 and lower: Back ends the activity but not the runtime. A link then starts a new activity, and React
   // Native sends no url event for it. Only getInitialURL gives that link.
   AppState.addEventListener('change', (state) => {
-    if (state === 'background') searchDone = false;
+    if (state === 'background') {
+      // This open counts, and it can be the last one of the day.
+      if (linkWait) endLinkSearch();
+      searchDone = false;
+    }
     if (state === 'active' && readsInitialUrl) readInitialUrl();
   });
-  // With autoMatch false, the core refuses each link until match.
+  // With autoMatch false, the core refuses each link until match, and the app is not at its cold start then.
   if (autoMatch) readInitialUrl();
+  else waitsForLink = false;
 }
 
 /**

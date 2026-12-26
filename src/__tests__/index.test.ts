@@ -12,7 +12,7 @@ const link: NativeLink = {
 };
 
 // Each test loads a fresh copy of the module, because the module keeps its listeners and delivered ids.
-async function load() {
+async function load(os: 'ios' | 'android' = 'ios') {
   jest.resetModules();
   const native = {
     configure: jest.fn<boolean, Parameters<Spec['configure']>>(() => true),
@@ -31,8 +31,9 @@ async function load() {
     __esModule: true,
     default: native,
   }));
-  const { AppState, DeviceEventEmitter, Linking } =
+  const { AppState, DeviceEventEmitter, Linking, Platform } =
     await import('react-native');
+  Platform.OS = os;
   const api = await import('../index');
   const emit = (value: NativeLink) => {
     DeviceEventEmitter.emit('CodelloyLink', value);
@@ -68,6 +69,19 @@ const flush = () =>
   new Promise<void>((resolve) => {
     setImmediate(resolve);
   });
+
+// The wait of a cold start for a late link on iOS.
+const endWait = () => {
+  jest.advanceTimersByTime(1000);
+};
+
+beforeEach(() => {
+  jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 describe('init', () => {
   it('gives the core the defaults and the wrapper token', async () => {
@@ -342,6 +356,7 @@ describe('linkSearchDone', () => {
 
     api.init({ key: 'pk_test_x' });
     await flush();
+    endWait();
 
     expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
   });
@@ -351,6 +366,7 @@ describe('linkSearchDone', () => {
     jest.mocked(Linking.getInitialURL).mockResolvedValue(null);
     api.init({ key: 'pk_test_x' });
     await flush();
+    endWait();
 
     changeState('background');
     await flush();
@@ -375,6 +391,7 @@ describe('linkSearchDone', () => {
     changeState('inactive');
     changeState('active');
     await flush();
+    endWait();
 
     expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
   });
@@ -391,6 +408,7 @@ describe('linkSearchDone', () => {
 
     becomeActive();
     await flush();
+    endWait();
     expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
   });
 
@@ -406,6 +424,90 @@ describe('linkSearchDone', () => {
 
     await api.match();
     await flush();
+    endWait();
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+  });
+
+  // The core sends the config and the ping at this call, so a link after it costs two more requests.
+  it('waits on a cold start on iOS for a link that comes after the app is active', async () => {
+    const { api, native, Linking, urlListener } = await load();
+    jest.mocked(Linking.getInitialURL).mockResolvedValue(null);
+
+    api.init({ key: 'pk_test_x' });
+    await flush();
+    jest.advanceTimersByTime(999);
+    expect(native.linkSearchDone).not.toHaveBeenCalled();
+
+    urlListener()({ url: 'https://links.example.com/abc' });
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+    expect(native.handleLink.mock.invocationCallOrder[0]).toBeLessThan(
+      native.linkSearchDone.mock.invocationCallOrder[0] ?? 0
+    );
+    endWait();
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the wait for a url event that is not a Codelloy link', async () => {
+    const { api, native, Linking, urlListener } = await load();
+    jest.mocked(Linking.getInitialURL).mockResolvedValue(null);
+    native.handleLink.mockReturnValue(false);
+
+    api.init({ key: 'pk_test_x' });
+    await flush();
+    urlListener()({ url: 'shop://product/42' });
+    expect(native.linkSearchDone).not.toHaveBeenCalled();
+
+    endWait();
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('comes at once when the app goes to the background in the wait', async () => {
+    const { api, native, Linking, changeState } = await load();
+    jest.mocked(Linking.getInitialURL).mockResolvedValue(null);
+
+    api.init({ key: 'pk_test_x' });
+    await flush();
+    changeState('background');
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+
+    // The next open is not a cold start.
+    changeState('active');
+    await flush();
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not wait for a match that runs after consent on iOS', async () => {
+    const { api, native, Linking } = await load();
+    jest.mocked(Linking.getInitialURL).mockResolvedValue(null);
+
+    api.init({ key: 'pk_test_x', autoMatch: false });
+    await api.match();
+    await flush();
+
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the search at once for an initial link that the core accepts', async () => {
+    const { api, native, Linking } = await load();
+    jest
+      .mocked(Linking.getInitialURL)
+      .mockResolvedValue('https://links.example.com/abc');
+    native.handleInitialLink.mockReturnValue(true);
+
+    api.init({ key: 'pk_test_x' });
+    await flush();
+
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+  });
+
+  // Android gives the link before the app is active, and its core has no wait.
+  it('does not wait on Android', async () => {
+    const { api, native, Linking } = await load('android');
+    jest.mocked(Linking.getInitialURL).mockResolvedValue(null);
+
+    api.init({ key: 'pk_test_x' });
+    await flush();
+
     expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
   });
 });
