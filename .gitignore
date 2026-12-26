@@ -52,4 +52,6 @@ ios/Frameworks/
 .build/
 
 # Local values of the example app
+example/codelloy.local.ts
+# The name before codelloy.local.ts. An old checkout can still have it, with a key.
 example/codelloy.local.json

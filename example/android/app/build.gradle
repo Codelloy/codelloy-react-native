@@ -84,6 +84,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        manifestPlaceholders = [linkDomain: findProperty("codelloy.linkDomain") ?: "links.example.com"]
     }
     // No signingConfigs: git holds no keystore. signingConfigs.debug is the default debug key of the Android Gradle
     // plugin in ~/.android.
