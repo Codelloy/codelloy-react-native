@@ -26,7 +26,7 @@ jobs:
   # The native jobs use only released native SDK artifacts, at the version that package.json pins.
   release:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     outputs:
       released: ${{ steps.pin.outputs.released }}
     steps:

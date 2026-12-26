@@ -173,12 +173,13 @@ To run the example on the code of this checkout, install the package file of `np
 ```sh
 npm install
 CODELLOY_NATIVE_DIR=/path/to/native-sdk-source scripts/native-dev.sh    # the native binaries
-npm pack --ignore-scripts    # also builds lib/
+npm run prepare    # builds lib/
+npm pack --ignore-scripts    # prepare does not run here, and prepack would fetch the native binary
 cd example
 npm install --no-save ../codelloy-react-native-*.tgz && npm run postinstall
 ```
 
-npm does not run `postinstall` by itself when it installs a file. It makes `codelloy.local.json`. After a code change, do the steps from `npm pack` again, then `pod install` for iOS.
+npm does not run `postinstall` by itself when it installs a file. It makes `codelloy.local.json`. After a code change, do the steps from `npm run prepare` again, then `pod install` for iOS.
 
 - iOS: the package file holds the XCFramework of `ios/Frameworks/`. No setting is necessary.
 - Android: add `-Pcodelloy.mavenLocal=true` to the Gradle command, for example `npm run android -- --extra-params "-Pcodelloy.mavenLocal=true"`, or put `codelloy.mavenLocal=true` in `~/.gradle/gradle.properties`.
