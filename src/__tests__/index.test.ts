@@ -476,6 +476,30 @@ describe('linkSearchDone', () => {
     expect(native.linkSearchDone).toHaveBeenCalledTimes(2);
   });
 
+  it('does not wait for a match that runs after consent on iOS', async () => {
+    const { api, native, Linking } = await load();
+    jest.mocked(Linking.getInitialURL).mockResolvedValue(null);
+
+    api.init({ key: 'pk_test_x', autoMatch: false });
+    await api.match();
+    await flush();
+
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the search at once for an initial link that the core accepts', async () => {
+    const { api, native, Linking } = await load();
+    jest
+      .mocked(Linking.getInitialURL)
+      .mockResolvedValue('https://links.example.com/abc');
+    native.handleInitialLink.mockReturnValue(true);
+
+    api.init({ key: 'pk_test_x' });
+    await flush();
+
+    expect(native.linkSearchDone).toHaveBeenCalledTimes(1);
+  });
+
   // Android gives the link before the app is active, and its core has no wait.
   it('does not wait on Android', async () => {
     const { api, native, Linking } = await load('android');

@@ -140,8 +140,9 @@ export function init(options: CodelloyOptions): void {
     }
     if (state === 'active' && readsInitialUrl) readInitialUrl();
   });
-  // With autoMatch false, the core refuses each link until match.
+  // With autoMatch false, the core refuses each link until match, and the app is not at its cold start then.
   if (autoMatch) readInitialUrl();
+  else waitsForLink = false;
 }
 
 /**
