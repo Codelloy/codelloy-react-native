@@ -21,15 +21,13 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yml
     secrets: inherit
-  # The example and the compatibility apps on the native SDK release that package.json pins.
-  example:
-    uses: ./.github/workflows/example.yml
+  # The compatibility apps on the native SDK release that package.json pins.
   compat:
     uses: ./.github/workflows/compat.yml
 
   # The package as npm publishes it, as an artifact of the run.
   pack:
-    needs: [ci, example, compat]
+    needs: [ci, compat]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -49,6 +47,13 @@ jobs:
           path: codelloy-react-native-*.tgz
           if-no-files-found: error
 
+  # The example on the package file that the publish job publishes.
+  example:
+    needs: pack
+    uses: ./.github/workflows/example.yml
+    with:
+      package: artifact
+
   # publish on another branch fails the run. Without this job, the publish job is skipped and the run is green.
   branch:
     if: inputs.publish && github.ref != 'refs/heads/master'
@@ -60,7 +65,7 @@ jobs:
           exit 1
 
   publish:
-    needs: pack
+    needs: example
     if: inputs.publish && github.ref == 'refs/heads/master'
     # The environment holds the secret NPM_TOKEN. It allows only master, and its required reviewer approves the publish.
     environment: npm
@@ -83,3 +88,10 @@ jobs:
       - run: npm publish codelloy-react-native-*.tgz --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  # The example on the released version from npm, as in a customer app.
+  example-npm:
+    needs: publish
+    uses: ./.github/workflows/example.yml
+    with:
+      package: npm

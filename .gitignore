@@ -45,6 +45,9 @@ android/generated
 # The native SDK binary. scripts/fetch-native.sh or scripts/native-dev.sh puts it here.
 ios/Frameworks/
 
+# The package file of npm pack
+*.tgz
+
 # The pinned tools of the scripts
 .build/
 

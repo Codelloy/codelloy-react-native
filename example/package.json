@@ -9,6 +9,7 @@
     "postinstall": "node -e \"const fs = require('fs'); fs.existsSync('codelloy.local.json') || fs.copyFileSync('codelloy.local.example.json', 'codelloy.local.json')\""
   },
   "dependencies": {
+    "@codelloy/react-native": "0.1.0",
     "react": "19.2.0",
     "react-native": "0.83.10"
   },
@@ -21,9 +22,7 @@
     "@react-native-community/cli-platform-ios": "20.0.0",
     "@react-native/babel-preset": "0.83.10",
     "@react-native/metro-config": "0.83.10",
-    "@types/react": "^19.2.0",
-    "react-native-builder-bob": "^0.44.1",
-    "react-native-monorepo-config": "^0.4.0"
+    "@types/react": "^19.2.0"
   },
   "engines": {
     "node": ">=20"

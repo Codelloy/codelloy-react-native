@@ -20,12 +20,14 @@ buildscript {
 
 apply plugin: "com.facebook.react.rootproject"
 
-allprojects {
-    repositories {
-        // shortcut: the native SDK comes from Maven Local (scripts/native-dev.sh), remove at the Maven Central release.
-        mavenLocal {
-            content {
-                includeGroup "com.codelloy"
+// Your app does not need this. -Pcodelloy.mavenLocal=true gets an unreleased native SDK from Maven Local.
+if (findProperty("codelloy.mavenLocal") == "true") {
+    allprojects {
+        repositories {
+            mavenLocal {
+                content {
+                    includeGroup "com.codelloy"
+                }
             }
         }
     }

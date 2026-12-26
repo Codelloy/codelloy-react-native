@@ -1,4 +1,4 @@
-// Jest and the example app read this file. bob builds lib/ with its own preset.
+// Jest reads this file. bob builds lib/ with its own preset.
 module.exports = {
   overrides: [
     {
