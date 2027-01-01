@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig",
+  "compilerOptions": {
+    "types": []
+  },
+  "exclude": ["example", "example-expo", "lib", "node_modules", "src/__tests__"]
+}

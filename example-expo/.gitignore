@@ -1,0 +1,9 @@
+# npx expo prebuild makes the native projects from app.json.
+/ios/
+/android/
+
+.expo/
+expo-env.d.ts
+
+# Your key
+codelloy.local.ts

@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "CodelloyExampleExpo",
+    "slug": "codelloy-example-expo",
+    "version": "1.0.0",
+    "scheme": "codelloyexpo",
+    "ios": {
+      "bundleIdentifier": "com.example.codelloy.expo",
+      "associatedDomains": ["applinks:links.example.com"]
+    },
+    "android": {
+      "package": "com.example.codelloy.expo",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "links.example.com" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "plugins": ["expo-router"]
+  }
+}

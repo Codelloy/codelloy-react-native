@@ -1,0 +1,6 @@
+package-lock.json
+example/ios/
+example/android/
+example-expo/ios/
+example-expo/android/
+example-expo/.expo/
